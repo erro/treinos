@@ -1,0 +1,390 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Treino</title>
+<style>
+  :root {
+    --bg: #0e0e0f;
+    --bg2: #1a1a1c;
+    --bg3: #242426;
+    --border: #2e2e32;
+    --text: #f0f0f0;
+    --muted: #888;
+    --hint: #555;
+    --pull: #3b82f6;
+    --pull-bg: #1a2a40;
+    --push: #f97316;
+    --push-bg: #2d1a0a;
+    --legs: #22c55e;
+    --legs-bg: #0d2414;
+    --upper: #a78bfa;
+    --upper-bg: #1e1630;
+    --lb: #fbbf24;
+    --lb-bg: #2a1e04;
+    --done-bg: #0d1f0d;
+    --done-text: #4ade80;
+    --accent: #3b82f6;
+    --radius: 12px;
+    --radius-sm: 8px;
+  }
+  * { box-sizing: border-box; margin: 0; padding: 0; -webkit-tap-highlight-color: transparent; }
+  html, body { background: var(--bg); color: var(--text); font-family: -apple-system, 'SF Pro Display', 'Helvetica Neue', sans-serif; min-height: 100vh; }
+  body { padding-bottom: 2rem; }
+
+  .header { padding: 1.25rem 1rem 0; }
+  .header-top { display: flex; justify-content: space-between; align-items: flex-start; margin-bottom: 0.25rem; }
+  .app-title { font-size: 22px; font-weight: 700; letter-spacing: -0.5px; }
+  .today-badge { font-size: 11px; font-weight: 600; padding: 4px 10px; border-radius: 20px; background: var(--bg3); color: var(--muted); letter-spacing: 0.03em; }
+  .header-sub { font-size: 13px; color: var(--muted); margin-bottom: 1rem; }
+
+  .tabs-wrap { overflow-x: auto; scrollbar-width: none; padding: 0 1rem; margin-bottom: 1rem; }
+  .tabs-wrap::-webkit-scrollbar { display: none; }
+  .tabs { display: flex; gap: 6px; width: max-content; }
+  .tab { padding: 7px 14px; border-radius: 20px; font-size: 13px; font-weight: 600; cursor: pointer; border: 1.5px solid var(--border); background: var(--bg2); color: var(--muted); transition: all .2s; white-space: nowrap; }
+  .tab.active-pull { background: var(--pull-bg); color: var(--pull); border-color: var(--pull); }
+  .tab.active-push { background: var(--push-bg); color: var(--push); border-color: var(--push); }
+  .tab.active-legs { background: var(--legs-bg); color: var(--legs); border-color: var(--legs); }
+  .tab.active-upper { background: var(--upper-bg); color: var(--upper); border-color: var(--upper); }
+  .tab.active-lb { background: var(--lb-bg); color: var(--lb); border-color: var(--lb); }
+  .tab.rest-tab { opacity: .4; cursor: default; }
+
+  .panel { display: none; padding: 0 1rem; }
+  .panel.active { display: block; }
+
+  .day-head { margin-bottom: 1rem; }
+  .day-name { font-size: 20px; font-weight: 700; letter-spacing: -0.3px; }
+  .day-desc { font-size: 13px; color: var(--muted); margin-top: 2px; }
+  .day-badge { display: inline-block; font-size: 11px; font-weight: 700; padding: 3px 10px; border-radius: 20px; margin-top: 6px; letter-spacing: 0.03em; }
+  .badge-pull { background: var(--pull-bg); color: var(--pull); }
+  .badge-push { background: var(--push-bg); color: var(--push); }
+  .badge-legs { background: var(--legs-bg); color: var(--legs); }
+  .badge-upper { background: var(--upper-bg); color: var(--upper); }
+  .badge-lb { background: var(--lb-bg); color: var(--lb); }
+
+  .prog-wrap { margin-bottom: 1.25rem; }
+  .prog-info { display: flex; justify-content: space-between; font-size: 12px; color: var(--muted); margin-bottom: 6px; }
+  .prog-bar { height: 4px; background: var(--bg3); border-radius: 2px; overflow: hidden; }
+  .prog-fill { height: 100%; background: var(--accent); border-radius: 2px; transition: width .3s ease; }
+
+  .section { margin-bottom: 1.25rem; }
+  .section-label { font-size: 11px; font-weight: 700; color: var(--hint); text-transform: uppercase; letter-spacing: .08em; margin-bottom: 8px; padding-left: 2px; }
+  .ex-list { background: var(--bg2); border-radius: var(--radius); overflow: hidden; border: 1px solid var(--border); }
+  .ex-item { display: flex; align-items: center; gap: 12px; padding: 12px 14px; border-bottom: 1px solid var(--border); cursor: pointer; transition: background .15s; active: background: var(--bg3); }
+  .ex-item:last-child { border-bottom: none; }
+  .ex-item:active { background: var(--bg3); }
+  .ex-item.done { background: var(--done-bg); }
+  .check { width: 22px; height: 22px; border-radius: 50%; border: 1.5px solid var(--border); flex-shrink: 0; display: flex; align-items: center; justify-content: center; transition: all .2s; }
+  .ex-item.done .check { background: var(--done-text); border-color: var(--done-text); }
+  .check-icon { width: 11px; height: 11px; opacity: 0; transition: opacity .2s; }
+  .ex-item.done .check-icon { opacity: 1; }
+  .ex-info { flex: 1; min-width: 0; }
+  .ex-name { font-size: 14px; font-weight: 500; line-height: 1.3; transition: color .15s; }
+  .ex-item.done .ex-name { color: var(--hint); text-decoration: line-through; text-decoration-color: var(--hint); }
+  .ex-sets { font-size: 12px; color: var(--muted); margin-top: 2px; }
+  .ex-tag { display: inline-block; font-size: 10px; font-weight: 700; padding: 1px 6px; border-radius: 4px; margin-left: 6px; background: var(--pull-bg); color: var(--pull); vertical-align: middle; letter-spacing: .02em; }
+
+  .reset-btn { width: 100%; padding: 11px; font-size: 13px; font-weight: 500; border-radius: var(--radius-sm); cursor: pointer; border: 1px solid var(--border); background: transparent; color: var(--hint); margin-top: 0.5rem; transition: all .15s; }
+  .reset-btn:active { background: var(--bg3); color: var(--muted); }
+
+  .rest-panel { background: var(--bg2); border-radius: var(--radius); padding: 2.5rem 1.5rem; text-align: center; border: 1px solid var(--border); }
+  .rest-icon { font-size: 36px; margin-bottom: 12px; }
+  .rest-title { font-size: 17px; font-weight: 700; margin-bottom: 6px; }
+  .rest-desc { font-size: 14px; color: var(--muted); line-height: 1.5; }
+
+  .mob-section { margin-top: 2rem; padding: 0 1rem; }
+  .mob-title { font-size: 13px; font-weight: 700; color: var(--hint); text-transform: uppercase; letter-spacing: .08em; margin-bottom: 10px; }
+  .mob-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+  .mob-card { background: var(--bg2); border: 1px solid var(--border); border-radius: var(--radius-sm); padding: 12px; }
+  .mob-card-title { font-size: 12px; font-weight: 700; color: var(--text); margin-bottom: 4px; }
+  .mob-card-desc { font-size: 11px; color: var(--muted); line-height: 1.5; }
+</style>
+</head>
+<body>
+
+<div class="header">
+  <div class="header-top">
+    <div class="app-title">Treino</div>
+    <div class="today-badge" id="today-badge">—</div>
+  </div>
+  <div class="header-sub" id="header-sub">Selecione o dia</div>
+</div>
+
+<div class="tabs-wrap">
+  <div class="tabs">
+    <div class="tab" id="tab-seg" onclick="showDay('seg')">Seg</div>
+    <div class="tab" id="tab-ter" onclick="showDay('ter')">Ter</div>
+    <div class="tab" id="tab-qua" onclick="showDay('qua')">Qua</div>
+    <div class="tab rest-tab" id="tab-qui">Qui</div>
+    <div class="tab" id="tab-sex" onclick="showDay('sex')">Sex</div>
+    <div class="tab" id="tab-sab" onclick="showDay('sab')">Sáb</div>
+    <div class="tab rest-tab" id="tab-dom">Dom</div>
+  </div>
+</div>
+
+<div id="panel-seg" class="panel">
+  <div class="day-head">
+    <div class="day-name">Segunda</div>
+    <div class="day-desc">Costas · Bíceps · Antebraço</div>
+    <span class="day-badge badge-pull">Pull</span>
+  </div>
+  <div class="prog-wrap">
+    <div class="prog-info"><span id="seg-lbl">0 de 10 feitos</span><span id="seg-pct">0%</span></div>
+    <div class="prog-bar"><div class="prog-fill" id="seg-bar" style="width:0%"></div></div>
+  </div>
+  <div class="section">
+    <div class="section-label">Costas</div>
+    <div class="ex-list">
+      <div class="ex-item" onclick="toggle(this,'seg')"><div class="check"><svg class="check-icon" viewBox="0 0 12 12" fill="none"><path d="M2 6l3 3 5-5" stroke="#0e0e0f" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg></div><div class="ex-info"><div class="ex-name">Remada na polia — V aberto</div><div class="ex-sets">3x 8–12 · 1ª aquecimento</div></div></div>
+      <div class="ex-item" onclick="toggle(this,'seg')"><div class="check"><svg class="check-icon" viewBox="0 0 12 12" fill="none"><path d="M2 6l3 3 5-5" stroke="#0e0e0f" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg></div><div class="ex-info"><div class="ex-name">Remada na polia — triângulo fechado</div><div class="ex-sets">3x 8–12 · até a falha nas últimas</div></div></div>
+      <div class="ex-item" onclick="toggle(this,'seg')"><div class="check"><svg class="check-icon" viewBox="0 0 12 12" fill="none"><path d="M2 6l3 3 5-5" stroke="#0e0e0f" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg></div><div class="ex-info"><div class="ex-name">Graviton — pegada aberta <span class="ex-tag">barra fixa</span></div><div class="ex-sets">3x 6–8</div></div></div>
+    </div>
+  </div>
+  <div class="section">
+    <div class="section-label">Bíceps</div>
+    <div class="ex-list">
+      <div class="ex-item" onclick="toggle(this,'seg')"><div class="check"><svg class="check-icon" viewBox="0 0 12 12" fill="none"><path d="M2 6l3 3 5-5" stroke="#0e0e0f" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg></div><div class="ex-info"><div class="ex-name">Rosca W com barra</div><div class="ex-sets">3x 8–10</div></div></div>
+      <div class="ex-item" onclick="toggle(this,'seg')"><div class="check"><svg class="check-icon" viewBox="0 0 12 12" fill="none"><path d="M2 6l3 3 5-5" stroke="#0e0e0f" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg></div><div class="ex-info"><div class="ex-name">Rosca martelo na polia</div><div class="ex-sets">3x 10–12</div></div></div>
+      <div class="ex-item" onclick="toggle(this,'seg')"><div class="check"><svg class="check-icon" viewBox="0 0 12 12" fill="none"><path d="M2 6l3 3 5-5" stroke="#0e0e0f" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg></div><div class="ex-info"><div class="ex-name">Rosca na polia com corda</div><div class="ex-sets">3x 12–15</div></div></div>
+    </div>
+  </div>
+  <div class="section">
+    <div class="section-label">Antebraço · Barra fixa · Core · Cardio</div>
+    <div class="ex-list">
+      <div class="ex-item" onclick="toggle(this,'seg')"><div class="check"><svg class="check-icon" viewBox="0 0 12 12" fill="none"><path d="M2 6l3 3 5-5" stroke="#0e0e0f" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg></div><div class="ex-info"><div class="ex-name">Extensão de punho na polia com barra curta</div><div class="ex-sets">3x 15–20</div></div></div>
+      <div class="ex-item" onclick="toggle(this,'seg')"><div class="check"><svg class="check-icon" viewBox="0 0 12 12" fill="none"><path d="M2 6l3 3 5-5" stroke="#0e0e0f" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg></div><div class="ex-info"><div class="ex-name">Suspensão estática na barra <span class="ex-tag">barra fixa</span></div><div class="ex-sets">3x máx tempo</div></div></div>
+      <div class="ex-item" onclick="toggle(this,'seg')"><div class="check"><svg class="check-icon" viewBox="0 0 12 12" fill="none"><path d="M2 6l3 3 5-5" stroke="#0e0e0f" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg></div><div class="ex-info"><div class="ex-name">Abdominais</div><div class="ex-sets">3x 15–20</div></div></div>
+      <div class="ex-item" onclick="toggle(this,'seg')"><div class="check"><svg class="check-icon" viewBox="0 0 12 12" fill="none"><path d="M2 6l3 3 5-5" stroke="#0e0e0f" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg></div><div class="ex-info"><div class="ex-name">Esteira inclinada</div><div class="ex-sets">30 min</div></div></div>
+    </div>
+  </div>
+  <button class="reset-btn" onclick="resetDay('seg')">Limpar marcações</button>
+</div>
+
+<div id="panel-ter" class="panel">
+  <div class="day-head">
+    <div class="day-name">Terça</div>
+    <div class="day-desc">Posterior · Glúteo · Perna</div>
+    <span class="day-badge badge-legs">Legs</span>
+  </div>
+  <div class="prog-wrap">
+    <div class="prog-info"><span id="ter-lbl">0 de 7 feitos</span><span id="ter-pct">0%</span></div>
+    <div class="prog-bar"><div class="prog-fill" id="ter-bar" style="width:0%"></div></div>
+  </div>
+  <div class="section">
+    <div class="section-label">Aquecimento</div>
+    <div class="ex-list">
+      <div class="ex-item" onclick="toggle(this,'ter')"><div class="check"><svg class="check-icon" viewBox="0 0 12 12" fill="none"><path d="M2 6l3 3 5-5" stroke="#0e0e0f" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg></div><div class="ex-info"><div class="ex-name">Agachamento sem peso — deep squat</div><div class="ex-sets">2x 10 lento</div></div></div>
+      <div class="ex-item" onclick="toggle(this,'ter')"><div class="check"><svg class="check-icon" viewBox="0 0 12 12" fill="none"><path d="M2 6l3 3 5-5" stroke="#0e0e0f" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg></div><div class="ex-info"><div class="ex-name">Círculos de quadril + elevação de joelho</div><div class="ex-sets">1 min cada</div></div></div>
+    </div>
+  </div>
+  <div class="section">
+    <div class="section-label">Principal</div>
+    <div class="ex-list">
+      <div class="ex-item" onclick="toggle(this,'ter')"><div class="check"><svg class="check-icon" viewBox="0 0 12 12" fill="none"><path d="M2 6l3 3 5-5" stroke="#0e0e0f" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg></div><div class="ex-info"><div class="ex-name">Agachamento livre com barra</div><div class="ex-sets">5x 5–8 · 1ª aquecimento</div></div></div>
+      <div class="ex-item" onclick="toggle(this,'ter')"><div class="check"><svg class="check-icon" viewBox="0 0 12 12" fill="none"><path d="M2 6l3 3 5-5" stroke="#0e0e0f" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg></div><div class="ex-info"><div class="ex-name">Terra romeno com barra</div><div class="ex-sets">3x 8–10 · carga leve nas 2 primeiras semanas</div></div></div>
+      <div class="ex-item" onclick="toggle(this,'ter')"><div class="check"><svg class="check-icon" viewBox="0 0 12 12" fill="none"><path d="M2 6l3 3 5-5" stroke="#0e0e0f" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg></div><div class="ex-info"><div class="ex-name">Elevação pélvica com barra</div><div class="ex-sets">3x 10–12</div></div></div>
+    </div>
+  </div>
+  <div class="section">
+    <div class="section-label">Acessórios · Core</div>
+    <div class="ex-list">
+      <div class="ex-item" onclick="toggle(this,'ter')"><div class="check"><svg class="check-icon" viewBox="0 0 12 12" fill="none"><path d="M2 6l3 3 5-5" stroke="#0e0e0f" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg></div><div class="ex-info"><div class="ex-name">Abdutora em pé na máquina</div><div class="ex-sets">3x 15</div></div></div>
+      <div class="ex-item" onclick="toggle(this,'ter')"><div class="check"><svg class="check-icon" viewBox="0 0 12 12" fill="none"><path d="M2 6l3 3 5-5" stroke="#0e0e0f" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg></div><div class="ex-info"><div class="ex-name">Panturrilha em pé</div><div class="ex-sets">3x 15–20</div></div></div>
+      <div class="ex-item" onclick="toggle(this,'ter')"><div class="check"><svg class="check-icon" viewBox="0 0 12 12" fill="none"><path d="M2 6l3 3 5-5" stroke="#0e0e0f" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg></div><div class="ex-info"><div class="ex-name">Abdominais</div><div class="ex-sets">3x 15–20</div></div></div>
+    </div>
+  </div>
+  <button class="reset-btn" onclick="resetDay('ter')">Limpar marcações</button>
+</div>
+
+<div id="panel-qua" class="panel">
+  <div class="day-head">
+    <div class="day-name">Quarta</div>
+    <div class="day-desc">Peito · Ombro · Tríceps</div>
+    <span class="day-badge badge-push">Push</span>
+  </div>
+  <div class="prog-wrap">
+    <div class="prog-info"><span id="qua-lbl">0 de 8 feitos</span><span id="qua-pct">0%</span></div>
+    <div class="prog-bar"><div class="prog-fill" id="qua-bar" style="width:0%"></div></div>
+  </div>
+  <div class="section">
+    <div class="section-label">Peito</div>
+    <div class="ex-list">
+      <div class="ex-item" onclick="toggle(this,'qua')"><div class="check"><svg class="check-icon" viewBox="0 0 12 12" fill="none"><path d="M2 6l3 3 5-5" stroke="#0e0e0f" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg></div><div class="ex-info"><div class="ex-name">Supino inclinado com halteres</div><div class="ex-sets">5x 6–8 · 1ª aquecimento</div></div></div>
+      <div class="ex-item" onclick="toggle(this,'qua')"><div class="check"><svg class="check-icon" viewBox="0 0 12 12" fill="none"><path d="M2 6l3 3 5-5" stroke="#0e0e0f" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg></div><div class="ex-info"><div class="ex-name">Supino reto na máquina</div><div class="ex-sets">3x 8–10</div></div></div>
+      <div class="ex-item" onclick="toggle(this,'qua')"><div class="check"><svg class="check-icon" viewBox="0 0 12 12" fill="none"><path d="M2 6l3 3 5-5" stroke="#0e0e0f" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg></div><div class="ex-info"><div class="ex-name">Crucifixo na máquina</div><div class="ex-sets">3x 12–15</div></div></div>
+    </div>
+  </div>
+  <div class="section">
+    <div class="section-label">Ombros</div>
+    <div class="ex-list">
+      <div class="ex-item" onclick="toggle(this,'qua')"><div class="check"><svg class="check-icon" viewBox="0 0 12 12" fill="none"><path d="M2 6l3 3 5-5" stroke="#0e0e0f" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg></div><div class="ex-info"><div class="ex-name">Desenvolvimento na máquina Iron Tech</div><div class="ex-sets">3x 8–10</div></div></div>
+      <div class="ex-item" onclick="toggle(this,'qua')"><div class="check"><svg class="check-icon" viewBox="0 0 12 12" fill="none"><path d="M2 6l3 3 5-5" stroke="#0e0e0f" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg></div><div class="ex-info"><div class="ex-name">Elevação lateral com halteres</div><div class="ex-sets">3x 12–15</div></div></div>
+    </div>
+  </div>
+  <div class="section">
+    <div class="section-label">Tríceps · Core · Cardio</div>
+    <div class="ex-list">
+      <div class="ex-item" onclick="toggle(this,'qua')"><div class="check"><svg class="check-icon" viewBox="0 0 12 12" fill="none"><path d="M2 6l3 3 5-5" stroke="#0e0e0f" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg></div><div class="ex-info"><div class="ex-name">Tri-set polia: corda + barra reta + barra anatômica</div><div class="ex-sets">2x cada · sem descanso entre os 3</div></div></div>
+      <div class="ex-item" onclick="toggle(this,'qua')"><div class="check"><svg class="check-icon" viewBox="0 0 12 12" fill="none"><path d="M2 6l3 3 5-5" stroke="#0e0e0f" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg></div><div class="ex-info"><div class="ex-name">Abdominais</div><div class="ex-sets">3x 15–20</div></div></div>
+      <div class="ex-item" onclick="toggle(this,'qua')"><div class="check"><svg class="check-icon" viewBox="0 0 12 12" fill="none"><path d="M2 6l3 3 5-5" stroke="#0e0e0f" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg></div><div class="ex-info"><div class="ex-name">Esteira inclinada</div><div class="ex-sets">30 min</div></div></div>
+    </div>
+  </div>
+  <button class="reset-btn" onclick="resetDay('qua')">Limpar marcações</button>
+</div>
+
+<div id="panel-qui" class="panel">
+  <div class="rest-panel">
+    <div class="rest-icon">🌙</div>
+    <div class="rest-title">Quinta — descanso</div>
+    <div class="rest-desc">Caminhada leve, mobilidade em casa ou alongamento. Sem treino de força.</div>
+  </div>
+</div>
+
+<div id="panel-sex" class="panel">
+  <div class="day-head">
+    <div class="day-name">Sexta</div>
+    <div class="day-desc">Costas · Peito · Ombros</div>
+    <span class="day-badge badge-upper">Upper</span>
+  </div>
+  <div class="prog-wrap">
+    <div class="prog-info"><span id="sex-lbl">0 de 10 feitos</span><span id="sex-pct">0%</span></div>
+    <div class="prog-bar"><div class="prog-fill" id="sex-bar" style="width:0%"></div></div>
+  </div>
+  <div class="section">
+    <div class="section-label">Costas</div>
+    <div class="ex-list">
+      <div class="ex-item" onclick="toggle(this,'sex')"><div class="check"><svg class="check-icon" viewBox="0 0 12 12" fill="none"><path d="M2 6l3 3 5-5" stroke="#0e0e0f" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg></div><div class="ex-info"><div class="ex-name">Remada na polia — V aberto</div><div class="ex-sets">3x 8–12 · 1ª aquecimento</div></div></div>
+      <div class="ex-item" onclick="toggle(this,'sex')"><div class="check"><svg class="check-icon" viewBox="0 0 12 12" fill="none"><path d="M2 6l3 3 5-5" stroke="#0e0e0f" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg></div><div class="ex-info"><div class="ex-name">Remada na polia — triângulo fechado</div><div class="ex-sets">3x 8–12 · até a falha nas últimas</div></div></div>
+      <div class="ex-item" onclick="toggle(this,'sex')"><div class="check"><svg class="check-icon" viewBox="0 0 12 12" fill="none"><path d="M2 6l3 3 5-5" stroke="#0e0e0f" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg></div><div class="ex-info"><div class="ex-name">Graviton — pegada fechada/supinada <span class="ex-tag">barra fixa</span></div><div class="ex-sets">3x 6–8</div></div></div>
+      <div class="ex-item" onclick="toggle(this,'sex')"><div class="check"><svg class="check-icon" viewBox="0 0 12 12" fill="none"><path d="M2 6l3 3 5-5" stroke="#0e0e0f" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg></div><div class="ex-info"><div class="ex-name">Suspensão estática na barra <span class="ex-tag">barra fixa</span></div><div class="ex-sets">3x máx tempo</div></div></div>
+    </div>
+  </div>
+  <div class="section">
+    <div class="section-label">Peito</div>
+    <div class="ex-list">
+      <div class="ex-item" onclick="toggle(this,'sex')"><div class="check"><svg class="check-icon" viewBox="0 0 12 12" fill="none"><path d="M2 6l3 3 5-5" stroke="#0e0e0f" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg></div><div class="ex-info"><div class="ex-name">Supino reto articulado Iron Tech</div><div class="ex-sets">3x 8–10</div></div></div>
+      <div class="ex-item" onclick="toggle(this,'sex')"><div class="check"><svg class="check-icon" viewBox="0 0 12 12" fill="none"><path d="M2 6l3 3 5-5" stroke="#0e0e0f" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg></div><div class="ex-info"><div class="ex-name">Supino articulado Iron Tech</div><div class="ex-sets">3x 10–12</div></div></div>
+    </div>
+  </div>
+  <div class="section">
+    <div class="section-label">Ombros · Core · Cardio</div>
+    <div class="ex-list">
+      <div class="ex-item" onclick="toggle(this,'sex')"><div class="check"><svg class="check-icon" viewBox="0 0 12 12" fill="none"><path d="M2 6l3 3 5-5" stroke="#0e0e0f" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg></div><div class="ex-info"><div class="ex-name">Desenvolvimento com halteres</div><div class="ex-sets">3x 8–10</div></div></div>
+      <div class="ex-item" onclick="toggle(this,'sex')"><div class="check"><svg class="check-icon" viewBox="0 0 12 12" fill="none"><path d="M2 6l3 3 5-5" stroke="#0e0e0f" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg></div><div class="ex-info"><div class="ex-name">Elevação lateral na polia</div><div class="ex-sets">3x 12–15</div></div></div>
+      <div class="ex-item" onclick="toggle(this,'sex')"><div class="check"><svg class="check-icon" viewBox="0 0 12 12" fill="none"><path d="M2 6l3 3 5-5" stroke="#0e0e0f" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg></div><div class="ex-info"><div class="ex-name">Abdominais</div><div class="ex-sets">3x 15–20</div></div></div>
+      <div class="ex-item" onclick="toggle(this,'sex')"><div class="check"><svg class="check-icon" viewBox="0 0 12 12" fill="none"><path d="M2 6l3 3 5-5" stroke="#0e0e0f" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg></div><div class="ex-info"><div class="ex-name">Esteira inclinada</div><div class="ex-sets">30 min</div></div></div>
+    </div>
+  </div>
+  <button class="reset-btn" onclick="resetDay('sex')">Limpar marcações</button>
+</div>
+
+<div id="panel-sab" class="panel">
+  <div class="day-head">
+    <div class="day-name">Sábado</div>
+    <div class="day-desc">Quadríceps · Bíceps · Tríceps</div>
+    <span class="day-badge badge-lb">Legs + Braços</span>
+  </div>
+  <div class="prog-wrap">
+    <div class="prog-info"><span id="sab-lbl">0 de 8 feitos</span><span id="sab-pct">0%</span></div>
+    <div class="prog-bar"><div class="prog-fill" id="sab-bar" style="width:0%"></div></div>
+  </div>
+  <div class="section">
+    <div class="section-label">Aquecimento</div>
+    <div class="ex-list">
+      <div class="ex-item" onclick="toggle(this,'sab')"><div class="check"><svg class="check-icon" viewBox="0 0 12 12" fill="none"><path d="M2 6l3 3 5-5" stroke="#0e0e0f" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg></div><div class="ex-info"><div class="ex-name">Agachamento sem peso — deep squat</div><div class="ex-sets">2x 10 lento</div></div></div>
+      <div class="ex-item" onclick="toggle(this,'sab')"><div class="check"><svg class="check-icon" viewBox="0 0 12 12" fill="none"><path d="M2 6l3 3 5-5" stroke="#0e0e0f" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg></div><div class="ex-info"><div class="ex-name">Círculos de quadril + mobilidade tornozelo</div><div class="ex-sets">1 min cada</div></div></div>
+    </div>
+  </div>
+  <div class="section">
+    <div class="section-label">Pernas</div>
+    <div class="ex-list">
+      <div class="ex-item" onclick="toggle(this,'sab')"><div class="check"><svg class="check-icon" viewBox="0 0 12 12" fill="none"><path d="M2 6l3 3 5-5" stroke="#0e0e0f" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg></div><div class="ex-info"><div class="ex-name">Agachamento livre com barra</div><div class="ex-sets">5x 5–8 · 1ª aquecimento</div></div></div>
+      <div class="ex-item" onclick="toggle(this,'sab')"><div class="check"><svg class="check-icon" viewBox="0 0 12 12" fill="none"><path d="M2 6l3 3 5-5" stroke="#0e0e0f" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg></div><div class="ex-info"><div class="ex-name">Abdutora em pé na máquina</div><div class="ex-sets">3x 15</div></div></div>
+    </div>
+  </div>
+  <div class="section">
+    <div class="section-label">Bíceps · Tríceps · Core</div>
+    <div class="ex-list">
+      <div class="ex-item" onclick="toggle(this,'sab')"><div class="check"><svg class="check-icon" viewBox="0 0 12 12" fill="none"><path d="M2 6l3 3 5-5" stroke="#0e0e0f" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg></div><div class="ex-info"><div class="ex-name">Rosca W com barra</div><div class="ex-sets">3x 8–10</div></div></div>
+      <div class="ex-item" onclick="toggle(this,'sab')"><div class="check"><svg class="check-icon" viewBox="0 0 12 12" fill="none"><path d="M2 6l3 3 5-5" stroke="#0e0e0f" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg></div><div class="ex-info"><div class="ex-name">Rosca na polia com corda</div><div class="ex-sets">3x 12–15</div></div></div>
+      <div class="ex-item" onclick="toggle(this,'sab')"><div class="check"><svg class="check-icon" viewBox="0 0 12 12" fill="none"><path d="M2 6l3 3 5-5" stroke="#0e0e0f" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg></div><div class="ex-info"><div class="ex-name">Tri-set polia: corda + barra reta + barra anatômica</div><div class="ex-sets">2x cada · sem descanso entre os 3</div></div></div>
+      <div class="ex-item" onclick="toggle(this,'sab')"><div class="check"><svg class="check-icon" viewBox="0 0 12 12" fill="none"><path d="M2 6l3 3 5-5" stroke="#0e0e0f" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg></div><div class="ex-info"><div class="ex-name">Abdominais</div><div class="ex-sets">3x 15–20</div></div></div>
+    </div>
+  </div>
+  <button class="reset-btn" onclick="resetDay('sab')">Limpar marcações</button>
+</div>
+
+<div id="panel-dom" class="panel">
+  <div class="rest-panel">
+    <div class="rest-icon">💤</div>
+    <div class="rest-title">Domingo — descanso</div>
+    <div class="rest-desc">Recuperação completa. O músculo cresce no descanso.</div>
+  </div>
+</div>
+
+<div class="mob-section">
+  <div class="mob-title">Mobilidade diária em casa</div>
+  <div class="mob-grid">
+    <div class="mob-card"><div class="mob-card-title">Deep squat passivo</div><div class="mob-card-desc">1–2 min agachado fundo. Abre quadril, joelho e tornozelo.</div></div>
+    <div class="mob-card"><div class="mob-card-title">90/90 de quadril</div><div class="mob-card-desc">Sentado no chão, pernas em 90°. 1 min por lado.</div></div>
+    <div class="mob-card"><div class="mob-card-title">Círculos de quadril</div><div class="mob-card-desc">10 círculos largos para cada lado. Aquece a articulação.</div></div>
+    <div class="mob-card"><div class="mob-card-title">Tornozelo na parede</div><div class="mob-card-desc">De joelhos, pé na parede. 30 seg cada. Melhora o agachamento.</div></div>
+  </div>
+</div>
+
+<script>
+const colors={seg:'pull',ter:'legs',qua:'push',sex:'upper',sab:'lb'};
+const subs={seg:'Pull · Segunda',ter:'Legs · Terça',qua:'Push · Quarta',qui:'Descanso · Quinta',sex:'Upper · Sexta',sab:'Legs+Braços · Sábado',dom:'Descanso · Domingo'};
+
+function showDay(id){
+  document.querySelectorAll('.panel').forEach(p=>p.classList.remove('active'));
+  document.querySelectorAll('.tab:not(.rest-tab)').forEach(t=>{
+    ['pull','push','legs','upper','lb'].forEach(c=>t.classList.remove('active-'+c));
+  });
+  document.getElementById('panel-'+id).classList.add('active');
+  const tab=document.getElementById('tab-'+id);
+  if(tab&&colors[id]) tab.classList.add('active-'+colors[id]);
+  document.getElementById('header-sub').textContent=subs[id]||'';
+}
+
+function toggle(el,day){
+  el.classList.toggle('done');
+  updateProgress(day);
+}
+
+function updateProgress(day){
+  const panel=document.getElementById('panel-'+day);
+  if(!panel) return;
+  const items=panel.querySelectorAll('.ex-item');
+  const done=panel.querySelectorAll('.ex-item.done').length;
+  const total=items.length;
+  if(!total) return;
+  const pct=Math.round(done/total*100);
+  const bar=document.getElementById(day+'-bar');
+  const lbl=document.getElementById(day+'-lbl');
+  const pctEl=document.getElementById(day+'-pct');
+  if(bar) bar.style.width=pct+'%';
+  if(lbl) lbl.textContent=done+' de '+total+' feitos';
+  if(pctEl) pctEl.textContent=pct+'%';
+  if(bar){
+    bar.style.background=pct===100?'#22c55e':'#3b82f6';
+  }
+}
+
+function resetDay(day){
+  const panel=document.getElementById('panel-'+day);
+  if(!panel) return;
+  panel.querySelectorAll('.ex-item.done').forEach(el=>el.classList.remove('done'));
+  updateProgress(day);
+}
+
+const days=['dom','seg','ter','qua','qui','sex','sab'];
+const today=days[new Date().getDay()];
+const badge=document.getElementById('today-badge');
+const names={seg:'Segunda',ter:'Terça',qua:'Quarta',qui:'Quinta',sex:'Sexta',sab:'Sábado',dom:'Domingo'};
+if(badge) badge.textContent='Hoje: '+names[today];
+showDay(today);
+</script>
+</body>
+</html>
